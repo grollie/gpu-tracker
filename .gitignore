@@ -1,0 +1,6 @@
+# Local state and anything private stay out of the public repository.
+data.json
+fetch.log
+ebay.local.json
+.claude/
+node_modules/

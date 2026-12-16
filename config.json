@@ -1,0 +1,66 @@
+{
+  "products": [
+    {
+      "id": "rtx5090",
+      "name": "GeForce RTX 5090",
+      "want": 2,
+      "queries": ["rtx 5090", "rtx 5090 32gb graphics card", "geforce rtx 5090 open box"],
+      "match": "\\b(rtx|geforce|nvidia|msi|asus|gigabyte|aorus|zotac|pny|astral|suprim|tuf|founders)?\\s*-?5090\\b|rtx\\s?5090",
+      "exclude": "laptop|notebook|gaming pc|desktop|pre-?built|\\btower\\b|\\bpc\\b|computer|ryzen|threadripper|core i\\d|\\bi[579][- ]\\d|ultra [579]|intel core|\\bssd\\b|\\bddr5\\b|motherboard|monitor|cable|riser|bracket|holder|backplate|water ?block|sticker|\\bskin\\b|box only|empty box|replacement fan|fan replacement|heatsink|thermal pad|power supply|\\bpsu\\b|compatible with|\\bfor (nvidia |geforce |asus |msi |gigabyte )?rtx|egpu|enclosure|wanted|\\bwtb\\b",
+      "minPrice": 1500,
+      "maxPrice": 25000,
+      "suspectBelow": 1800
+    },
+    {
+      "id": "rtxpro6000",
+      "name": "RTX PRO 6000 Blackwell (96 GB)",
+      "want": 2,
+      "queries": ["rtx pro 6000 blackwell", "nvidia rtx pro 6000 96gb", "pny rtx pro 6000 blackwell workstation edition"],
+      "match": "rtx\\s*pro\\s*6000|pro\\s*6000\\s*(blackwell|96)",
+      "exclude": "laptop|notebook|mobile workstation|desktop|\\btower\\b|thinkstation|thinkpad|precision \\d|\\bz\\d g\\d|ryzen|threadripper|xeon|core ultra|intel core|\\bada\\b|a6000|48\\s?gb|cable|bracket|water ?block|compatible with|wanted|\\bwtb\\b",
+      "minPrice": 4000,
+      "maxPrice": 40000,
+      "suspectBelow": 6000
+    },
+    {
+      "id": "macstudio",
+      "name": "Mac Studio",
+      "want": 1,
+      "queries": ["mac studio", "mac studio ultra 256gb", "mac studio m3 ultra 512gb", "mac studio m5 ultra 256gb", "mac studio m5 ultra 512gb"],
+      "match": "mac\\s*studio",
+      "exclude": "studio display|\\bdisplays?\\b|retina|\\bcase\\b|\\bstand\\b|\\bmount\\b|\\bhub\\b|\\bdock\\b|sleeve|\\bskin\\b|\\bcover\\b|bracket|\\brack\\b|for (apple )?mac studio|compatible|enclosure|box only|empty box|keyboard|cable|adapter|wanted|\\bwtb\\b",
+      "minPrice": 900,
+      "maxPrice": 40000,
+      "suspectBelow": 0,
+      "caveats": [
+        {
+          "label": "256 GB RAM or more",
+          "specMatch": "\\b(256|512) GB RAM",
+          "suspectBelow": 4000,
+          "floors": [{ "specMatch": "M5 Ultra", "suspectBelow": 5499 }],
+          "notes": [
+            "Apple's rows show the starting price for each chip, not a 256 GB or 512 GB build. Those memory upgrades are priced only in Apple's configurator, which this tracker does not read, so check Apple's price before judging any listing. M5 Ultra started at $5,499 on 2026-12-11, and fully upgraded builds ran to $29,799.",
+            "Low-price warning: an M5 Ultra with 256 GB or more at or under $5,499 (Apple's starting price with less memory), or any 256 GB+ Mac Studio at or under $4,000. The $4,000 line is a judgement call set in config.json; genuine listings have been well above it.",
+            "Memory cannot be upgraded after purchase. Whatever size you buy is what the machine has for life.",
+            "Not all of the memory is available to a model. macOS keeps part of it for the system by default, and the context window needs room on top of the model weights.",
+            "Expect slower generation than NVIDIA cards on models that fit in their VRAM, and slow processing of long prompts. No M5 Ultra benchmarks are included here; earlier Ultra chips ran very large models at roughly 5 to 15 tokens per second.",
+            "There is no CUDA. Local models run through MLX or llama.cpp / Ollama; a lot of fine-tuning and research code assumes NVIDIA hardware.",
+            "256 GB and 512 GB are configuration choices on Apple's page, so stores mostly stock the standard builds. Apple's return window is 14 days.",
+            "Listings here mix the 2025 M3 Ultra and the newer M5 Ultra. They are different machines at different prices, so compare like with like.",
+            "The chip and memory shown are read from the listing title and can be wrong: \"256\" or \"512\" is sometimes storage, not memory. Confirm chip, memory and serial number with the seller."
+          ]
+        }
+      ]
+    }
+  ],
+  "redditDays": 21,
+  "craigslistCities": [
+    "athensga", "atlanta", "austin", "baltimore", "birmingham", "boston", "charlotte", "chicago", "cincinnati",
+    "cleveland", "columbus", "dallas", "denver", "detroit", "greenville", "houston", "inlandempire", "jacksonville",
+    "kansascity", "lasvegas", "losangeles", "miami", "minneapolis", "nashville", "newyork", "orangecounty", "orlando",
+    "philadelphia", "phoenix", "pittsburgh", "portland", "raleigh", "sacramento", "saltlakecity", "sanantonio",
+    "sandiego", "seattle", "sfbay", "stlouis", "tampa", "washingtondc"
+  ],
+  "publish": true,
+  "notes": "publish: push data.js to GitHub after each run. eBay keys do not go in this file (it is public): put them in ebay.local.json, see README.md."
+}

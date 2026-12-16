@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GPU & Mac Studio Tracker</title>
+<style>
+  :root {
+    --bg: #0f1216; --surface: #171c22; --surface2: #1e252d; --border: #2a333d;
+    --text: #e6edf3; --muted: #9aa7b4; --faint: #6b7785;
+    --accent: #4aa3ff; --green: #3fb950; --amber: #d9a441; --red: #f06a5d; --violet: #a371f7;
+    --shadow: 0 1px 3px rgba(0,0,0,.4);
+  }
+  @media (prefers-color-scheme: light) {
+    :root {
+      --bg: #f4f6f8; --surface: #ffffff; --surface2: #f0f3f6; --border: #d7dee5;
+      --text: #1a2129; --muted: #5b6672; --faint: #8a95a1;
+      --accent: #1a73e8; --green: #1a7f37; --amber: #9a6700; --red: #cf222e; --violet: #8250df;
+      --shadow: 0 1px 3px rgba(0,0,0,.08);
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 22px 18px 60px; }
+  header.top { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 4px; }
+  h1 { font-size: 20px; margin: 0; letter-spacing: .2px; }
+  .gen { color: var(--muted); font-size: 12.5px; }
+  .gen b { color: var(--text); font-weight: 600; }
+
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 14px; margin: 18px 0 22px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 15px 16px; box-shadow: var(--shadow); }
+  .card h2 { font-size: 15px; margin: 0 0 2px; }
+  .card .sub { color: var(--faint); font-size: 12px; margin-bottom: 12px; }
+  .bigrow { display: flex; align-items: flex-end; gap: 14px; flex-wrap: wrap; }
+  .big { font-size: 26px; font-weight: 680; line-height: 1; }
+  .big.none { color: var(--faint); font-size: 18px; font-weight: 500; }
+  .biglbl { color: var(--muted); font-size: 11.5px; text-transform: uppercase; letter-spacing: .5px; margin-bottom: 4px; }
+  .mini { display: flex; gap: 18px; margin-top: 13px; padding-top: 12px; border-top: 1px solid var(--border); flex-wrap: wrap; }
+  .mini div { font-size: 12px; color: var(--muted); }
+  .mini b { display: block; font-size: 16px; color: var(--text); font-weight: 650; }
+  .mini b.hot { color: var(--green); }
+  .cardfoot { margin-top: 12px; font-size: 12px; }
+  .cardfoot .at { color: var(--muted); }
+  .spark { margin-top: 10px; }
+  .spark text { fill: var(--faint); font-size: 9px; }
+  .cav { margin-top: 13px; padding-top: 12px; border-top: 1px solid var(--border); font-size: 12.5px; }
+  .cavhead b { color: var(--amber); }
+  .cavsub { color: var(--muted); font-size: 12px; margin-top: 3px; }
+  .cav details { margin-top: 8px; }
+  .cav summary { cursor: pointer; color: var(--muted); font-size: 12px; }
+  .cav ul { margin: 8px 0 0; padding-left: 18px; color: var(--text); }
+  .cav li { margin-bottom: 6px; line-height: 1.45; }
+  .badge.cav-b { background: color-mix(in srgb, var(--amber) 16%, transparent); color: var(--amber); cursor: help; }
+
+  .controls { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 11px 13px; margin-bottom: 14px; position: sticky; top: 0; z-index: 5; box-shadow: var(--shadow); }
+  .controls label { font-size: 12px; color: var(--muted); display: inline-flex; align-items: center; gap: 6px; }
+  select, input[type=search] { background: var(--surface2); color: var(--text); border: 1px solid var(--border); border-radius: 7px; padding: 6px 9px; font: inherit; font-size: 13px; }
+  input[type=search] { min-width: 200px; }
+  .controls .spacer { flex: 1; }
+  .count { color: var(--muted); font-size: 12.5px; white-space: nowrap; }
+  .chk { cursor: pointer; }
+
+  table { width: 100%; border-collapse: collapse; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; box-shadow: var(--shadow); }
+  thead th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); padding: 10px 11px; border-bottom: 1px solid var(--border); background: var(--surface2); white-space: nowrap; }
+  thead th.sortable { cursor: pointer; user-select: none; }
+  thead th.sortable:hover { color: var(--text); }
+  thead th .arr { color: var(--accent); }
+  tbody td { padding: 9px 11px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:hover { background: var(--surface2); }
+  tr.stale { opacity: .55; }
+  .price { font-weight: 680; font-size: 15px; white-space: nowrap; }
+  .price.flag { color: var(--amber); }
+  .was { color: var(--faint); font-size: 11.5px; text-decoration: line-through; margin-left: 5px; font-weight: 400; }
+  .drop { color: var(--green); } .rise { color: var(--red); }
+  .title { max-width: 430px; }
+  .title .nm { color: var(--text); }
+  .title .spec { color: var(--muted); font-size: 12px; margin-top: 2px; }
+  .title .note { color: var(--faint); font-size: 11.5px; margin-top: 3px; font-style: italic; }
+  .loc { font-size: 12.5px; color: var(--text); max-width: 170px; }
+  .seller { font-size: 12.5px; }
+  .seller .src { color: var(--faint); font-size: 11px; display: block; margin-top: 1px; }
+
+  .pill { display: inline-block; padding: 2px 8px; border-radius: 20px; font-size: 11px; font-weight: 600; white-space: nowrap; }
+  .pill.in_stock { background: color-mix(in srgb, var(--green) 20%, transparent); color: var(--green); }
+  .pill.listed { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent); }
+  .pill.preorder { background: color-mix(in srgb, var(--amber) 22%, transparent); color: var(--amber); }
+  .pill.out_of_stock, .pill.unknown { background: var(--surface2); color: var(--faint); border: 1px solid var(--border); }
+  .badge { display: inline-block; padding: 1px 6px; border-radius: 5px; font-size: 10.5px; font-weight: 700; margin-left: 5px; vertical-align: middle; }
+  .badge.new { background: var(--violet); color: #fff; }
+  .badge.warn { background: color-mix(in srgb, var(--amber) 25%, transparent); color: var(--amber); border: 1px solid var(--amber); cursor: help; }
+  .badge.stale { background: var(--surface2); color: var(--faint); border: 1px solid var(--border); }
+  .cond { font-size: 11px; color: var(--muted); text-transform: capitalize; }
+
+  .src-status { display: flex; flex-wrap: wrap; gap: 7px; margin: 16px 0 0; }
+  .src-status .s { font-size: 11.5px; padding: 3px 9px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface); color: var(--muted); }
+  .src-status .s b { color: var(--text); font-weight: 600; }
+  .src-status .s.ok b { color: var(--green); }
+  .src-status .s.fail { border-color: var(--red); } .src-status .s.fail b { color: var(--red); }
+  .src-status .s.skip b { color: var(--faint); }
+  .foot { margin-top: 20px; color: var(--faint); font-size: 12px; line-height: 1.6; }
+  .empty { text-align: center; color: var(--muted); padding: 40px; }
+  @media (max-width: 720px) {
+    .hide-sm { display: none; }
+    .controls { position: static; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1>GPU &amp; Mac Studio Tracker</h1>
+    <div class="gen" id="gen"></div>
+  </header>
+
+  <div class="cards" id="cards"></div>
+
+  <div class="controls" id="controls">
+    <label>Product <select id="f-product"><option value="">All</option></select></label>
+    <label>Availability <select id="f-avail">
+      <option value="">All</option>
+      <option value="available" selected>Available (in stock / listed / pre-order)</option>
+      <option value="in_stock">In stock only</option>
+      <option value="out_of_stock">Out of stock</option>
+    </select></label>
+    <label>Condition <select id="f-cond"><option value="">All</option></select></label>
+    <label>Market <select id="f-market"><option value="">All</option></select></label>
+    <label>Configuration <select id="f-caveat"><option value="">All</option></select></label>
+    <label class="chk"><input type="checkbox" id="f-hidelow"> Hide suspected scam prices</label>
+    <input type="search" id="f-q" placeholder="Search title, seller, location…">
+    <span class="spacer"></span>
+    <span class="count" id="count"></span>
+  </div>
+
+  <table id="tbl">
+    <thead><tr>
+      <th>Product</th>
+      <th class="sortable" data-sort="price">Price <span class="arr"></span></th>
+      <th>Status</th>
+      <th class="hide-sm">Condition</th>
+      <th class="sortable" data-sort="location">Location <span class="arr"></span></th>
+      <th class="hide-sm">Seller</th>
+      <th class="sortable" data-sort="title">Item <span class="arr"></span></th>
+    </tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+
+  <div class="src-status" id="sources"></div>
+  <div class="foot" id="foot"></div>
+</div>
+
+<script src="data.js"></script>
+<script>
+(function () {
+  "use strict";
+  var D = window.TRACKER_DATA;
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]; }); };
+  var fmt = function (n) { return n == null ? "—" : "$" + Number(n).toLocaleString("en-US", { maximumFractionDigits: 0 }); };
+  var AVAIL_LABEL = { in_stock: "In stock", listed: "Listed", preorder: "Pre-order", out_of_stock: "Out of stock", unknown: "Unknown" };
+  var AVAILABLE = { in_stock: 1, listed: 1, preorder: 1 };
+
+  if (!D || !D.listings) {
+    document.body.innerHTML = '<div class="wrap"><h1>GPU &amp; Mac Studio Tracker</h1><p class="empty">No data yet. Run <code>node fetch.js</code> to generate <code>data.js</code>, then reload.</p></div>';
+    return;
+  }
+
+  var products = D.products || [];
+  var prodName = {}; products.forEach(function (p) { prodName[p.id] = p; });
+
+  // ---- header ----
+  var gd = new Date(D.generatedAt);
+  $("gen").innerHTML = "Updated <b>" + gd.toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) + "</b>" + (D.firstRun ? " · first run" : "");
+
+  // ---- summary cards ----
+  function sparkline(pid) {
+    var h = (D.history && D.history[pid]) || [];
+    var pts = h.map(function (d) { return d.lowInStock != null ? d.lowInStock : (d.lowNew != null ? d.lowNew : d.lowUsed); }).filter(function (v) { return v != null; });
+    if (pts.length < 2) return "";
+    var w = 150, ht = 34, min = Math.min.apply(null, pts), max = Math.max.apply(null, pts), rng = max - min || 1;
+    var step = w / (pts.length - 1);
+    var path = pts.map(function (v, i) { return (i ? "L" : "M") + (i * step).toFixed(1) + "," + (ht - 2 - (v - min) / rng * (ht - 6)).toFixed(1); }).join(" ");
+    var up = pts[pts.length - 1] >= pts[0];
+    return '<svg class="spark" width="' + w + '" height="' + ht + '" viewBox="0 0 ' + w + ' ' + ht + '">' +
+      '<path d="' + path + '" fill="none" stroke="' + (up ? "var(--red)" : "var(--green)") + '" stroke-width="1.5"/>' +
+      '</svg><div class="gen" style="font-size:11px">' + pts.length + '-day low: ' + fmt(pts[0]) + ' → ' + fmt(pts[pts.length - 1]) + '</div>';
+  }
+
+  $("cards").innerHTML = products.map(function (p) {
+    var s = (D.summary && D.summary[p.id]) || {};
+    var best = s.bestInStock || s.bestNew;
+    var bestLbl = s.bestInStock ? "Lowest in stock" : "Lowest listed (stock not confirmed)";
+    return '<div class="card">' +
+      '<h2>' + esc(p.name) + '</h2>' +
+      '<div class="sub">Looking for ' + (p.want || 1) + ' · median new price ' + fmt(s.medianStorePrice) + (p.id === "macstudio" ? " (all configurations)" : "") + '</div>' +
+      '<div class="bigrow"><div><div class="biglbl">' + bestLbl + '</div>' +
+      (best ? '<div class="big">' + fmt(best.price) + '</div>' : '<div class="big none">none found</div>') +
+      '</div>' +
+      (best ? '<div class="cardfoot"><a href="' + esc(best.url) + '" target="_blank" rel="noopener">' + esc(best.seller) + ' ↗</a></div>' : "") +
+      '</div>' +
+      '<div class="mini">' +
+      '<div><b class="' + (s.inStock ? "hot" : "") + '">' + (s.inStock || 0) + '</b> in stock now</div>' +
+      '<div><b>' + (s.available || 0) + '</b> available</div>' +
+      '<div><b>' + (s.total || 0) + '</b> total seen</div>' +
+      (s.newToday ? '<div><b class="hot">+' + s.newToday + '</b> new today</div>' : "") +
+      '</div>' + sparkline(p.id) + caveatBlocks(p, s) + '</div>';
+  }).join("");
+
+  // Per-configuration caveats (set in config.json): lowest unflagged price for that configuration, plus the notes.
+  function caveatBlocks(p, s) {
+    return (p.caveats || []).map(function (c) {
+      var cs = ((s.caveats || []).filter(function (x) { return x.label === c.label; })[0]) || {};
+      return '<div class="cav"><div class="cavhead"><b>' + esc(c.label) + '</b> · ' +
+        (cs.best ? 'lowest listed ' + fmt(cs.best.price) + ' <a href="' + esc(cs.best.url) + '" target="_blank" rel="noopener">' + esc(cs.best.seller) + ' ↗</a>' : 'none listed') +
+        (cs.bestNew && cs.best && cs.bestNew.id !== cs.best.id ? ' · lowest new ' + fmt(cs.bestNew.price) : '') +
+        '<div class="cavsub">' + (cs.available || 0) + ' available' + (cs.flagged ? ' · ' + cs.flagged + ' flagged as suspect' : '') +
+        ' · <a href="#" data-caveat="' + esc(c.label) + '" data-product="' + esc(p.id) + '">show these listings</a></div></div>' +
+        '<details open><summary>Caveats before buying (' + c.notes.length + ')</summary><ul>' +
+        c.notes.map(function (n) { return '<li>' + esc(n) + '</li>'; }).join("") + '</ul></details></div>';
+    }).join("");
+  }
+
+  // ---- populate filters ----
+  var conds = {}, markets = {};
+  D.listings.forEach(function (l) { if (l.condition) conds[l.condition] = 1; if (l.market) markets[l.market] = 1; });
+  products.forEach(function (p) { $("f-product").insertAdjacentHTML("beforeend", '<option value="' + p.id + '">' + esc(p.name) + '</option>'); });
+  Object.keys(conds).sort().forEach(function (c) { $("f-cond").insertAdjacentHTML("beforeend", '<option value="' + esc(c) + '">' + esc(c[0].toUpperCase() + c.slice(1)) + '</option>'); });
+  Object.keys(markets).sort().forEach(function (m) { $("f-market").insertAdjacentHTML("beforeend", '<option value="' + esc(m) + '">' + esc(m[0].toUpperCase() + m.slice(1)) + '</option>'); });
+  products.forEach(function (p) { (p.caveats || []).forEach(function (c) { $("f-caveat").insertAdjacentHTML("beforeend", '<option value="' + esc(c.label) + '">' + esc(p.name + ": " + c.label) + '</option>'); }); });
+  document.querySelectorAll("a[data-caveat]").forEach(function (a) {
+    a.addEventListener("click", function (e) {
+      e.preventDefault();
+      $("f-product").value = a.dataset.product; $("f-caveat").value = a.dataset.caveat; $("f-avail").value = "available";
+      render(); $("controls").scrollIntoView({ behavior: "smooth" });
+    });
+  });
+
+  // ---- source status ----
+  $("sources").innerHTML = '<span class="s" style="border:none;background:none">Sources:</span>' + (D.sources || []).map(function (s) {
+    var cls = s.ok ? "ok" : (s.skipped ? "skip" : "fail");
+    var val = s.ok ? s.kept : (s.skipped ? "off" : "failed");
+    return '<span class="s ' + cls + '" title="' + esc(s.label + (s.note ? " — " + s.note : "")) + '">' + esc(s.name) + ' <b>' + val + '</b></span>';
+  }).join("");
+
+  $("foot").innerHTML =
+    "Availability: <b>In stock</b> = confirmed buyable now; <b>Listed</b> = an active ad or offer (second-hand or marketplace), stock not confirmed; <b>Pre-order</b> and <b>Out of stock</b> as shown. " +
+    "Prices under a per-product floor set in config.json (" + products.filter(function (p) { return p.suspectBelow; }).map(function (p) { return esc(p.name) + " " + fmt(p.suspectBelow); }).join(", ") + ") are flagged as suspected scams or parts-only and left out of the lowest-price cards. " +
+    "Second-hand listings (Craigslist, Reddit, eBay, marketplace sellers) are unverified — meet safely, prefer buyer protection, and treat prices that look too good as a warning. " +
+    "Hover a source chip for details.";
+
+  // ---- table ----
+  var sortKey = "price", sortDir = 1;
+  function render() {
+    var fp = $("f-product").value, fa = $("f-avail").value, fc = $("f-cond").value, fm = $("f-market").value, fq = $("f-q").value.trim().toLowerCase(), hideLow = $("f-hidelow").checked, fv = $("f-caveat").value;
+    var rows = D.listings.filter(function (l) {
+      if (fp && l.product !== fp) return false;
+      if (fv && l.caveat !== fv) return false;
+      if (fc && l.condition !== fc) return false;
+      if (fm && l.market !== fm) return false;
+      if (hideLow && l.lowFlag) return false;
+      if (fa === "available" && !AVAILABLE[l.availability]) return false;
+      else if (fa === "in_stock" && l.availability !== "in_stock") return false;
+      else if (fa === "out_of_stock" && l.availability !== "out_of_stock") return false;
+      if (fq) { var hay = (l.title + " " + l.seller + " " + l.location + " " + (l.spec || "") + " " + l.site).toLowerCase(); if (hay.indexOf(fq) < 0) return false; }
+      return true;
+    });
+    rows.sort(function (a, b) {
+      var r;
+      if (sortKey === "price") { var ap = a.price == null ? Infinity : a.price, bp = b.price == null ? Infinity : b.price; r = ap - bp; }
+      else if (sortKey === "location") r = String(a.location).localeCompare(String(b.location));
+      else r = String(a.title).localeCompare(String(b.title));
+      return r * sortDir;
+    });
+
+    $("count").textContent = rows.length + " of " + D.listings.length + " listings";
+    if (!rows.length) { $("rows").innerHTML = '<tr><td colspan="7" class="empty">No listings match these filters.</td></tr>'; return; }
+
+    $("rows").innerHTML = rows.map(function (l) {
+      var badges = "";
+      if (l.isNew) badges += '<span class="badge new">NEW</span>';
+      if (l.lowFlag) badges += '<span class="badge warn" title="Price is at or under the floor set for this product in config.json, or the title is spelled to dodge site filters — likely a scam, a parts-only item, or a listing error. Verify before contacting.">⚠ low</span>';
+      if (l.caveat) badges += '<span class="badge cav-b" title="' + esc(l.caveat) + ': see the caveats on the product card before buying.">ⓘ ' + esc(l.caveat) + '</span>';
+      if (l.stale) badges += '<span class="badge stale" title="From the last successful run of this source; not confirmed today">stale</span>';
+      var was = "";
+      if (l.prevPrice != null && l.price != null && l.prevPrice !== l.price) {
+        var cls = l.price < l.prevPrice ? "drop" : "rise", ar = l.price < l.prevPrice ? "↓" : "↑";
+        was = '<span class="was">' + fmt(l.prevPrice) + '</span> <span class="' + cls + '" style="font-size:11.5px">' + ar + '</span>';
+      }
+      var pm = prodName[l.product] || { name: l.product };
+      return '<tr class="' + (l.stale ? "stale" : "") + '">' +
+        '<td style="font-size:12.5px">' + esc(pm.name) + '</td>' +
+        '<td><span class="price ' + (l.lowFlag ? "flag" : "") + '">' + fmt(l.price) + '</span>' + was + '</td>' +
+        '<td><span class="pill ' + l.availability + '">' + (AVAIL_LABEL[l.availability] || l.availability) + '</span></td>' +
+        '<td class="hide-sm"><span class="cond">' + esc(l.condition || "—") + '</span></td>' +
+        '<td class="loc">' + esc(l.location || "Online") + (l.posted ? '<div class="gen" style="font-size:11px">posted ' + esc(l.posted) + '</div>' : "") + '</td>' +
+        '<td class="hide-sm seller">' + esc(l.seller) + '<span class="src">' + esc(l.site || l.source) + '</span></td>' +
+        '<td class="title"><a href="' + esc(l.url) + '" target="_blank" rel="noopener"><span class="nm">' + esc(l.title) + '</span></a>' + badges +
+        (l.spec ? '<div class="spec">' + esc(l.spec) + '</div>' : "") +
+        (l.note ? '<div class="note">' + esc(l.note) + '</div>' : "") + '</td>' +
+        '</tr>';
+    }).join("");
+  }
+
+  function setArrows() {
+    document.querySelectorAll("thead th.sortable").forEach(function (th) {
+      th.querySelector(".arr").textContent = th.dataset.sort === sortKey ? (sortDir > 0 ? "▲" : "▼") : "";
+    });
+  }
+  document.querySelectorAll("thead th.sortable").forEach(function (th) {
+    th.addEventListener("click", function () {
+      if (sortKey === th.dataset.sort) sortDir = -sortDir; else { sortKey = th.dataset.sort; sortDir = 1; }
+      setArrows(); render();
+    });
+  });
+  ["f-product", "f-avail", "f-cond", "f-market", "f-caveat", "f-hidelow", "f-q"].forEach(function (id) {
+    $(id).addEventListener($(id).tagName === "INPUT" && $(id).type === "search" ? "input" : "change", render);
+  });
+  setArrows();
+  render();
+})();
+</script>
+</body>
+</html>
