@@ -45,6 +45,13 @@
   .cardfoot .at { color: var(--muted); }
   .spark { margin-top: 10px; }
   .spark text { fill: var(--faint); font-size: 9px; }
+  .cards { display: block; }
+  .cardgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 14px; align-items: start; }
+  .fam { margin: 20px 0 9px; font-size: 12px; font-weight: 650; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); }
+  .fam:first-child { margin-top: 0; }
+  .card h2 a { color: inherit; text-decoration: none; }
+  .card h2 a:hover { text-decoration: underline; }
+  .pnote { margin-top: 11px; padding-top: 10px; border-top: 1px solid var(--border); font-size: 12px; line-height: 1.45; color: var(--muted); }
   .cav { margin-top: 13px; padding-top: 12px; border-top: 1px solid var(--border); font-size: 12.5px; }
   .cavhead b { color: var(--amber); }
   .cavsub { color: var(--muted); font-size: 12px; margin-top: 3px; }
@@ -188,13 +195,26 @@
       '</svg><div class="gen" style="font-size:11px">' + pts.length + '-day low: ' + fmt(pts[0]) + ' → ' + fmt(pts[pts.length - 1]) + '</div>';
   }
 
-  $("cards").innerHTML = products.map(function (p) {
+  // Cards are grouped by family, in the order the products appear in config.json.
+  var families = [];
+  products.forEach(function (p) { var f = p.family || "Other"; if (families.indexOf(f) < 0) families.push(f); });
+  var TIER = { datacenter: "Data-center", workstation: "Workstation", consumer: "" };
+  $("cards").innerHTML = families.map(function (f) {
+    var mine = products.filter(function (p) { return (p.family || "Other") === f; });
+    return (families.length > 1 ? '<h3 class="fam">' + esc(f) + '</h3>' : "") + '<div class="cardgrid">' + mine.map(card).join("") + '</div>';
+  }).join("");
+
+  function card(p) {
     var s = (D.summary && D.summary[p.id]) || {};
-    var best = s.bestInStock || s.bestNew;
-    var bestLbl = s.bestInStock ? "Lowest in stock" : "Lowest listed (stock not confirmed)";
+    var best = s.bestInStock || s.bestNew || s.bestUsed;
+    var bestLbl = s.bestInStock ? "Lowest in stock" : (s.bestNew ? "Lowest listed (stock not confirmed)" : "Lowest used (stock not confirmed)");
+    var sub = [];
+    if (p.want) sub.push("Looking for " + p.want);
+    if (TIER[p.tier]) sub.push(TIER[p.tier]);
+    if (s.medianStorePrice != null) sub.push("median new price " + fmt(s.medianStorePrice) + (p.id === "macstudio" ? " (all configurations)" : ""));
     return '<div class="card">' +
-      '<h2>' + esc(p.name) + '</h2>' +
-      '<div class="sub">Looking for ' + (p.want || 1) + ' · median new price ' + fmt(s.medianStorePrice) + (p.id === "macstudio" ? " (all configurations)" : "") + '</div>' +
+      '<h2><a href="#" data-show="' + esc(p.id) + '" title="Show these listings in the table">' + esc(p.name) + '</a></h2>' +
+      '<div class="sub">' + esc(sub.join(" · ") || "Tracked for comparison") + '</div>' +
       '<div class="bigrow"><div><div class="biglbl">' + bestLbl + '</div>' +
       (best ? '<div class="big">' + fmt(best.price) + '</div>' : '<div class="big none">none found</div>') +
       '</div>' +
@@ -205,8 +225,8 @@
       '<div><b>' + (s.available || 0) + '</b> available</div>' +
       '<div><b>' + (s.total || 0) + '</b> total seen</div>' +
       (s.newToday ? '<div><b class="hot">+' + s.newToday + '</b> new today</div>' : "") +
-      '</div>' + sparkline(p.id) + caveatBlocks(p, s) + '</div>';
-  }).join("");
+      '</div>' + sparkline(p.id) + (p.note ? '<div class="pnote">' + esc(p.note) + '</div>' : "") + caveatBlocks(p, s) + '</div>';
+  }
 
   // Per-configuration caveats (set in config.json): lowest unflagged price for that configuration, plus the notes.
   function caveatBlocks(p, s) {
@@ -225,7 +245,18 @@
   // ---- populate filters ----
   var conds = {}, markets = {};
   D.listings.forEach(function (l) { if (l.condition) conds[l.condition] = 1; if (l.market) markets[l.market] = 1; });
-  products.forEach(function (p) { $("f-product").insertAdjacentHTML("beforeend", '<option value="' + p.id + '">' + esc(p.name) + '</option>'); });
+  families.forEach(function (f) {
+    $("f-product").insertAdjacentHTML("beforeend", '<optgroup label="' + esc(f) + '">' + products.filter(function (p) { return (p.family || "Other") === f; }).map(function (p) {
+      return '<option value="' + esc(p.id) + '">' + esc(p.name) + ' (' + ((D.summary[p.id] || {}).total || 0) + ')</option>';
+    }).join("") + '</optgroup>');
+  });
+  document.querySelectorAll("a[data-show]").forEach(function (a) {
+    a.addEventListener("click", function (e) {
+      e.preventDefault();
+      $("f-product").value = a.dataset.show; $("f-caveat").value = "";
+      render(); $("controls").scrollIntoView({ behavior: "smooth" });
+    });
+  });
   Object.keys(conds).sort().forEach(function (c) { $("f-cond").insertAdjacentHTML("beforeend", '<option value="' + esc(c) + '">' + esc(c[0].toUpperCase() + c.slice(1)) + '</option>'); });
   Object.keys(markets).sort().forEach(function (m) { $("f-market").insertAdjacentHTML("beforeend", '<option value="' + esc(m) + '">' + esc(m[0].toUpperCase() + m.slice(1)) + '</option>'); });
   products.forEach(function (p) { (p.caveats || []).forEach(function (c) { $("f-caveat").insertAdjacentHTML("beforeend", '<option value="' + esc(c.label) + '">' + esc(p.name + ": " + c.label) + '</option>'); }); });
@@ -246,7 +277,8 @@
 
   $("foot").innerHTML =
     "Availability: <b>In stock</b> = confirmed buyable now; <b>Listed</b> = an active ad or offer (second-hand or marketplace), stock not confirmed; <b>Pre-order</b> and <b>Out of stock</b> as shown. " +
-    "Prices under a per-product floor set in config.json (" + products.filter(function (p) { return p.suspectBelow; }).map(function (p) { return esc(p.name) + " " + fmt(p.suspectBelow); }).join(", ") + ") are flagged as suspected scams or parts-only and left out of the lowest-price cards. " +
+    "Prices at or under a per-product floor set in config.json (" + products.filter(function (p) { return p.suspectBelow; }).map(function (p) { return esc(p.name) + " " + fmt(p.suspectBelow); }).join(", ") + ") are flagged as suspected scams or parts-only and left out of the lowest-price cards. The floors are estimates, not market data. " +
+    "Data-center cards (L40, L40S, H100, H200, H800, H20, B200, B300) are passively cooled and have no display outputs; listings marked “SXM module” or “Server / system” are not cards that fit a desktop PC. " +
     "Second-hand listings (Craigslist, Reddit, eBay, marketplace sellers) are unverified — meet safely, prefer buyer protection, and treat prices that look too good as a warning. " +
     "Hover a source chip for details.";
 

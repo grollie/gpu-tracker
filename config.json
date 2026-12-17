@@ -4,30 +4,277 @@
       "id": "rtx5090",
       "name": "GeForce RTX 5090",
       "want": 2,
-      "queries": ["rtx 5090", "rtx 5090 32gb graphics card", "geforce rtx 5090 open box"],
+      "queries": [
+        "rtx 5090",
+        "rtx 5090 32gb graphics card",
+        "geforce rtx 5090 open box"
+      ],
       "match": "\\b(rtx|geforce|nvidia|msi|asus|gigabyte|aorus|zotac|pny|astral|suprim|tuf|founders)?\\s*-?5090\\b|rtx\\s?5090",
       "exclude": "laptop|notebook|gaming pc|desktop|pre-?built|\\btower\\b|\\bpc\\b|computer|ryzen|threadripper|core i\\d|\\bi[579][- ]\\d|ultra [579]|intel core|\\bssd\\b|\\bddr5\\b|motherboard|monitor|cable|riser|bracket|holder|backplate|water ?block|sticker|\\bskin\\b|box only|empty box|replacement fan|fan replacement|heatsink|thermal pad|power supply|\\bpsu\\b|compatible with|\\bfor (nvidia |geforce |asus |msi |gigabyte )?rtx|egpu|enclosure|wanted|\\bwtb\\b",
       "minPrice": 1500,
       "maxPrice": 25000,
-      "suspectBelow": 1800
+      "suspectBelow": 1800,
+      "family": "Blackwell (GeForce)",
+      "tier": "consumer",
+      "reddit": {
+        "term": "5090"
+      }
+    },
+    {
+      "id": "l40",
+      "name": "NVIDIA L40 (48 GB)",
+      "family": "Ada",
+      "tier": "datacenter",
+      "want": 0,
+      "queries": [
+        "nvidia l40 48gb gpu",
+        "nvidia l40 graphics card"
+      ],
+      "match": "^(?=.*\\b(nvidia|gpus?|graphics|accelerator|tesla|pny|hgx|dgx|blackwell|hopper)\\b).*\\bL40\\b",
+      "matchLoose": "\\bL40\\b",
+      "exclude": "baseboard|\\bBB\\b|board only|carrier board|motherboard|retimer|\\btray\\b|bezel|air duct|cable|bracket|water ?block|heatsink only|fan kit|shroud|backplate|compatible with|wanted|\\bwtb\\b|rental|\\brent\\b|per hour|hourly|\\bcloud\\b|hosting|colocation|\\blease\\b",
+      "minPrice": 2000,
+      "maxPrice": 30000,
+      "suspectBelow": 3000,
+      "reddit": {
+        "term": "L40"
+      },
+      "note": "Data-center card: passive cooling (needs server airflow or an added blower) and no display outputs."
+    },
+    {
+      "id": "l40s",
+      "name": "NVIDIA L40S (48 GB)",
+      "family": "Ada",
+      "tier": "datacenter",
+      "want": 0,
+      "queries": [
+        "nvidia l40s 48gb gpu",
+        "nvidia l40s graphics card"
+      ],
+      "match": "\\bL40S\\b",
+      "exclude": "baseboard|\\bBB\\b|board only|carrier board|motherboard|retimer|\\btray\\b|bezel|air duct|cable|bracket|water ?block|heatsink only|fan kit|shroud|backplate|compatible with|wanted|\\bwtb\\b|rental|\\brent\\b|per hour|hourly|\\bcloud\\b|hosting|colocation|\\blease\\b",
+      "minPrice": 3000,
+      "maxPrice": 40000,
+      "suspectBelow": 4500,
+      "reddit": {
+        "term": "L40S"
+      },
+      "note": "Data-center card: passive cooling (needs server airflow or an added blower) and no display outputs."
+    },
+    {
+      "id": "rtx6000ada",
+      "name": "RTX 6000 Ada (48 GB)",
+      "family": "Ada",
+      "tier": "workstation",
+      "want": 0,
+      "queries": [
+        "rtx 6000 ada 48gb",
+        "nvidia rtx 6000 ada generation"
+      ],
+      "match": "rtx\\s*6000\\s*ada|\\b6000\\s*ada\\b",
+      "exclude": "laptop|notebook|mobile workstation|desktop|\\btower\\b|thinkstation|thinkpad|zbook|precision \\d|\\bz\\d g\\d|ryzen|threadripper|xeon|core ultra|intel core|baseboard|\\bBB\\b|board only|carrier board|motherboard|retimer|\\btray\\b|bezel|air duct|cable|bracket|water ?block|heatsink only|fan kit|shroud|backplate|compatible with|wanted|\\bwtb\\b|rental|\\brent\\b|per hour|hourly|\\bcloud\\b|hosting|colocation|\\blease\\b",
+      "minPrice": 2500,
+      "maxPrice": 25000,
+      "suspectBelow": 3500,
+      "reddit": {
+        "term": "6000 ada"
+      }
+    },
+    {
+      "id": "h100",
+      "name": "NVIDIA H100 (80 GB)",
+      "family": "Hopper",
+      "tier": "datacenter",
+      "want": 0,
+      "queries": [
+        "nvidia h100 80gb gpu",
+        "nvidia h100 pcie"
+      ],
+      "match": "^(?=.*\\b(nvidia|gpus?|graphics|accelerator|tesla|pny|hgx|dgx|blackwell|hopper)\\b).*\\bH100\\b",
+      "matchLoose": "\\bH100\\b",
+      "exclude": "baseboard|\\bBB\\b|board only|carrier board|motherboard|retimer|\\btray\\b|bezel|air duct|cable|bracket|water ?block|heatsink only|fan kit|shroud|backplate|compatible with|wanted|\\bwtb\\b|rental|\\brent\\b|per hour|hourly|\\bcloud\\b|hosting|colocation|\\blease\\b|corsair|cooler",
+      "minPrice": 6000,
+      "maxPrice": 80000,
+      "suspectBelow": 10000,
+      "reddit": {
+        "term": "H100"
+      },
+      "note": "Data-center card: passive cooling (needs server airflow or an added blower) and no display outputs. Sold as PCIe cards or SXM modules; an SXM module only works in a matching server board."
+    },
+    {
+      "id": "h200",
+      "name": "NVIDIA H200 (141 GB)",
+      "family": "Hopper",
+      "tier": "datacenter",
+      "want": 0,
+      "queries": [
+        "nvidia h200 141gb gpu",
+        "nvidia h200 nvl"
+      ],
+      "match": "^(?=.*\\b(nvidia|gpus?|graphics|accelerator|tesla|pny|hgx|dgx|blackwell|hopper)\\b).*\\bH200\\b",
+      "matchLoose": "\\bH200\\b",
+      "exclude": "baseboard|\\bBB\\b|board only|carrier board|motherboard|retimer|\\btray\\b|bezel|air duct|cable|bracket|water ?block|heatsink only|fan kit|shroud|backplate|compatible with|wanted|\\bwtb\\b|rental|\\brent\\b|per hour|hourly|\\bcloud\\b|hosting|colocation|\\blease\\b",
+      "minPrice": 10000,
+      "maxPrice": 120000,
+      "suspectBelow": 15000,
+      "reddit": {
+        "term": "H200"
+      },
+      "note": "Data-center card: passive cooling (needs server airflow or an added blower) and no display outputs. Sold as PCIe (NVL) cards or SXM modules; an SXM module only works in a matching server board."
+    },
+    {
+      "id": "h800",
+      "name": "NVIDIA H800 (80 GB)",
+      "family": "Hopper",
+      "tier": "datacenter",
+      "want": 0,
+      "queries": [
+        "nvidia h800 80gb gpu"
+      ],
+      "match": "^(?=.*\\b(nvidia|gpus?|graphics|accelerator|tesla|pny|hgx|dgx|blackwell|hopper)\\b).*\\bH800\\b",
+      "matchLoose": "\\bH800\\b",
+      "exclude": "baseboard|\\bBB\\b|board only|carrier board|motherboard|retimer|\\btray\\b|bezel|air duct|cable|bracket|water ?block|heatsink only|fan kit|shroud|backplate|compatible with|wanted|\\bwtb\\b|rental|\\brent\\b|per hour|hourly|\\bcloud\\b|hosting|colocation|\\blease\\b",
+      "minPrice": 6000,
+      "maxPrice": 80000,
+      "suspectBelow": 8000,
+      "reddit": {
+        "term": "H800"
+      },
+      "note": "An H100 variant built for the China market under export limits; rarely sold through US channels. Data-center card: passive cooling (needs server airflow or an added blower) and no display outputs."
+    },
+    {
+      "id": "h20",
+      "name": "NVIDIA H20 (96 GB)",
+      "family": "Hopper",
+      "tier": "datacenter",
+      "want": 0,
+      "queries": [
+        "nvidia h20 96gb gpu"
+      ],
+      "match": "^(?=.*\\b(nvidia|gpus?|graphics|accelerator|tesla|pny|hgx|dgx|blackwell|hopper)\\b).*\\bH20\\b",
+      "exclude": "baseboard|\\bBB\\b|board only|carrier board|motherboard|retimer|\\btray\\b|bezel|air duct|cable|bracket|water ?block|heatsink only|fan kit|shroud|backplate|compatible with|wanted|\\bwtb\\b|rental|\\brent\\b|per hour|hourly|\\bcloud\\b|hosting|colocation|\\blease\\b",
+      "minPrice": 4000,
+      "maxPrice": 60000,
+      "suspectBelow": 6000,
+      "reddit": {
+        "term": "H20"
+      },
+      "note": "A reduced-performance Hopper card built for the China market under export limits; rarely sold through US channels. Data-center card: passive cooling (needs server airflow or an added blower) and no display outputs."
     },
     {
       "id": "rtxpro6000",
       "name": "RTX PRO 6000 Blackwell (96 GB)",
       "want": 2,
-      "queries": ["rtx pro 6000 blackwell", "nvidia rtx pro 6000 96gb", "pny rtx pro 6000 blackwell workstation edition"],
+      "queries": [
+        "rtx pro 6000 blackwell",
+        "nvidia rtx pro 6000 96gb",
+        "pny rtx pro 6000 blackwell workstation edition"
+      ],
       "match": "rtx\\s*pro\\s*6000|pro\\s*6000\\s*(blackwell|96)",
       "exclude": "laptop|notebook|mobile workstation|desktop|\\btower\\b|thinkstation|thinkpad|precision \\d|\\bz\\d g\\d|ryzen|threadripper|xeon|core ultra|intel core|\\bada\\b|a6000|48\\s?gb|cable|bracket|water ?block|compatible with|wanted|\\bwtb\\b",
       "minPrice": 4000,
       "maxPrice": 40000,
-      "suspectBelow": 6000
+      "suspectBelow": 6000,
+      "family": "Blackwell",
+      "tier": "workstation",
+      "reddit": {
+        "term": "pro 6000"
+      }
+    },
+    {
+      "id": "rtxpro5000",
+      "name": "RTX PRO 5000 Blackwell (48 / 72 GB)",
+      "family": "Blackwell",
+      "tier": "workstation",
+      "want": 0,
+      "queries": [
+        "rtx pro 5000 blackwell",
+        "nvidia rtx pro 5000 48gb",
+        "nvidia rtx pro 5000 72gb"
+      ],
+      "match": "rtx\\s*pro\\s*5000",
+      "exclude": "laptop|notebook|mobile workstation|desktop|\\btower\\b|thinkstation|thinkpad|zbook|precision \\d|\\bz\\d g\\d|ryzen|threadripper|xeon|core ultra|intel core|baseboard|\\bBB\\b|board only|carrier board|motherboard|retimer|\\btray\\b|bezel|air duct|cable|bracket|water ?block|heatsink only|fan kit|shroud|backplate|compatible with|wanted|\\bwtb\\b|rental|\\brent\\b|per hour|hourly|\\bcloud\\b|hosting|colocation|\\blease\\b|\\bada\\b",
+      "minPrice": 2500,
+      "maxPrice": 25000,
+      "suspectBelow": 3500,
+      "reddit": {
+        "term": "pro 5000"
+      }
+    },
+    {
+      "id": "rtxpro5500",
+      "name": "RTX PRO 5500 Blackwell (84 GB)",
+      "family": "Blackwell",
+      "tier": "workstation",
+      "want": 0,
+      "queries": [
+        "rtx pro 5500 blackwell",
+        "nvidia rtx pro 5500 84gb"
+      ],
+      "match": "rtx\\s*pro\\s*5500",
+      "exclude": "laptop|notebook|mobile workstation|desktop|\\btower\\b|thinkstation|thinkpad|zbook|precision \\d|\\bz\\d g\\d|ryzen|threadripper|xeon|core ultra|intel core|baseboard|\\bBB\\b|board only|carrier board|motherboard|retimer|\\btray\\b|bezel|air duct|cable|bracket|water ?block|heatsink only|fan kit|shroud|backplate|compatible with|wanted|\\bwtb\\b|rental|\\brent\\b|per hour|hourly|\\bcloud\\b|hosting|colocation|\\blease\\b|\\bada\\b",
+      "minPrice": 4000,
+      "maxPrice": 40000,
+      "suspectBelow": 5000,
+      "reddit": {
+        "term": "pro 5500"
+      },
+      "note": "Announced in 2026 and aimed at rack workstations (air- or liquid-cooled). Some NVIDIA regional pages still show it as coming soon, so few or no listings is expected."
+    },
+    {
+      "id": "b200",
+      "name": "NVIDIA B200",
+      "family": "Blackwell",
+      "tier": "datacenter",
+      "want": 0,
+      "queries": [
+        "nvidia b200 gpu",
+        "nvidia hgx b200"
+      ],
+      "match": "^(?=.*\\b(nvidia|gpus?|graphics|accelerator|tesla|pny|hgx|dgx|blackwell|hopper)\\b).*\\bB200\\b",
+      "exclude": "baseboard|\\bBB\\b|board only|carrier board|motherboard|retimer|\\btray\\b|bezel|air duct|cable|bracket|water ?block|heatsink only|fan kit|shroud|backplate|compatible with|wanted|\\bwtb\\b|rental|\\brent\\b|per hour|hourly|\\bcloud\\b|hosting|colocation|\\blease\\b|mercedes|benz",
+      "minPrice": 15000,
+      "maxPrice": 900000,
+      "suspectBelow": 20000,
+      "reddit": {
+        "term": "B200"
+      },
+      "note": "Sold as server modules and complete HGX / DGX systems, not as a card for a desktop PC. Listings are mostly whole servers."
+    },
+    {
+      "id": "b300",
+      "name": "NVIDIA B300",
+      "family": "Blackwell",
+      "tier": "datacenter",
+      "want": 0,
+      "queries": [
+        "nvidia b300 gpu",
+        "nvidia hgx b300"
+      ],
+      "match": "^(?=.*\\b(nvidia|gpus?|graphics|accelerator|tesla|pny|hgx|dgx|blackwell|hopper)\\b).*\\bB300\\b",
+      "exclude": "baseboard|\\bBB\\b|board only|carrier board|motherboard|retimer|\\btray\\b|bezel|air duct|cable|bracket|water ?block|heatsink only|fan kit|shroud|backplate|compatible with|wanted|\\bwtb\\b|rental|\\brent\\b|per hour|hourly|\\bcloud\\b|hosting|colocation|\\blease\\b",
+      "minPrice": 20000,
+      "maxPrice": 1200000,
+      "suspectBelow": 25000,
+      "reddit": {
+        "term": "B300"
+      },
+      "note": "Sold as server modules and complete HGX / DGX systems, not as a card for a desktop PC. Listings are mostly whole servers."
     },
     {
       "id": "macstudio",
-      "name": "Mac Studio",
+      "name": "Mac Studio (M3 / M5)",
       "want": 1,
-      "queries": ["mac studio", "mac studio ultra 256gb", "mac studio m3 ultra 512gb", "mac studio m5 ultra 256gb", "mac studio m5 ultra 512gb"],
-      "match": "mac\\s*studio",
+      "queries": [
+        "mac studio m3 ultra",
+        "mac studio m5 ultra",
+        "mac studio m5 max",
+        "mac studio m3 ultra 256gb",
+        "mac studio m3 ultra 512gb",
+        "mac studio m5 ultra 256gb",
+        "mac studio m5 ultra 512gb"
+      ],
+      "match": "^(?=.*\\bM[35](?!\\d)).*mac\\s*studio",
       "exclude": "studio display|\\bdisplays?\\b|retina|\\bcase\\b|\\bstand\\b|\\bmount\\b|\\bhub\\b|\\bdock\\b|sleeve|\\bskin\\b|\\bcover\\b|bracket|\\brack\\b|for (apple )?mac studio|compatible|enclosure|box only|empty box|keyboard|cable|adapter|wanted|\\bwtb\\b",
       "minPrice": 900,
       "maxPrice": 40000,
@@ -37,7 +284,12 @@
           "label": "256 GB RAM or more",
           "specMatch": "\\b(256|512) GB RAM",
           "suspectBelow": 4000,
-          "floors": [{ "specMatch": "M5 Ultra", "suspectBelow": 5499 }],
+          "floors": [
+            {
+              "specMatch": "M5 Ultra",
+              "suspectBelow": 5499
+            }
+          ],
           "notes": [
             "Apple's rows show the starting price for each chip, not a 256 GB or 512 GB build. Those memory upgrades are priced only in Apple's configurator, which this tracker does not read, so check Apple's price before judging any listing. M5 Ultra started at $5,499 on 2026-12-11, and fully upgraded builds ran to $29,799.",
             "Low-price warning: an M5 Ultra with 256 GB or more at or under $5,499 (Apple's starting price with less memory), or any 256 GB+ Mac Studio at or under $4,000. The $4,000 line is a judgement call set in config.json; genuine listings have been well above it.",
@@ -50,17 +302,88 @@
             "The chip and memory shown are read from the listing title and can be wrong: \"256\" or \"512\" is sometimes storage, not memory. Confirm chip, memory and serial number with the seller."
           ]
         }
+      ],
+      "family": "Apple",
+      "tier": "consumer",
+      "reddit": {
+        "term": "mac studio",
+        "subs": [
+          "hardwareswap",
+          "homelabsales",
+          "appleswap"
+        ]
+      },
+      "note": "M3 and M5 chips only (M3 Ultra, M5 Max, M5 Ultra). M1, M2 and M4 models, and listings that do not name the chip, are left out. Low-price warning: an M3 Ultra at or under $2,200 or an M5 Ultra at or under $3,500 (estimates set in config.json).",
+      "floors": [
+        {
+          "specMatch": "M3 Ultra",
+          "suspectBelow": 2200
+        },
+        {
+          "specMatch": "M5 Ultra",
+          "suspectBelow": 3500
+        }
       ]
     }
   ],
   "redditDays": 21,
   "craigslistCities": [
-    "athensga", "atlanta", "austin", "baltimore", "birmingham", "boston", "charlotte", "chicago", "cincinnati",
-    "cleveland", "columbus", "dallas", "denver", "detroit", "greenville", "houston", "inlandempire", "jacksonville",
-    "kansascity", "lasvegas", "losangeles", "miami", "minneapolis", "nashville", "newyork", "orangecounty", "orlando",
-    "philadelphia", "phoenix", "pittsburgh", "portland", "raleigh", "sacramento", "saltlakecity", "sanantonio",
-    "sandiego", "seattle", "sfbay", "stlouis", "tampa", "washingtondc"
+    "athensga",
+    "atlanta",
+    "austin",
+    "baltimore",
+    "birmingham",
+    "boston",
+    "charlotte",
+    "chicago",
+    "cincinnati",
+    "cleveland",
+    "columbus",
+    "dallas",
+    "denver",
+    "detroit",
+    "greenville",
+    "houston",
+    "inlandempire",
+    "jacksonville",
+    "kansascity",
+    "lasvegas",
+    "losangeles",
+    "miami",
+    "minneapolis",
+    "nashville",
+    "newyork",
+    "orangecounty",
+    "orlando",
+    "philadelphia",
+    "phoenix",
+    "pittsburgh",
+    "portland",
+    "raleigh",
+    "sacramento",
+    "saltlakecity",
+    "sanantonio",
+    "sandiego",
+    "seattle",
+    "sfbay",
+    "stlouis",
+    "tampa",
+    "washingtondc"
   ],
   "publish": true,
-  "notes": "publish: push data.js to GitHub after each run. eBay keys do not go in this file (it is public): put them in ebay.local.json, see README.md."
+  "notes": "publish: push data.js to GitHub after each run. eBay keys do not go in this file (it is public): put them in ebay.local.json, see README.md. tier: consumer / workstation / datacenter decides which sources search a product. suspectBelow floors are judgement calls; adjust them as real prices come in.",
+  "craigslistMajor": [
+    "atlanta",
+    "austin",
+    "boston",
+    "chicago",
+    "dallas",
+    "denver",
+    "losangeles",
+    "miami",
+    "newyork",
+    "seattle",
+    "sfbay",
+    "washingtondc"
+  ]
 }

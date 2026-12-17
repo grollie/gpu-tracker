@@ -20,9 +20,13 @@ const DAY = 86400000;
 
 // A product can carry "caveats": notes for one configuration (matched on the parsed spec), with an optional price floor of its own.
 const PRODUCTS = cfg.products.map((p) => ({
-  ...p, matchRe: new RegExp(p.match, 'i'), excludeRe: new RegExp(p.exclude, 'i'),
+  ...p, matchRe: new RegExp(p.match, 'i'), looseRe: new RegExp(p.matchLoose || p.match, 'i'), excludeRe: new RegExp(p.exclude, 'i'), tier: p.tier || 'consumer',
+  floors: (p.floors || []).map((f) => ({ ...f, specRe: new RegExp(f.specMatch, 'i') })),
   caveats: (p.caveats || []).map((c) => ({ ...c, specRe: new RegExp(c.specMatch, 'i'), floors: (c.floors || []).map((f) => ({ ...f, specRe: new RegExp(f.specMatch, 'i') })) })),
 }));
+// Which sources search which products: stores that never carry workstation or data-center parts are skipped for them.
+const TIER_SKIP = { consumer: [], workstation: ['bestbuy'], datacenter: ['bestbuy', 'slickdeals'] };
+const forSource = (name) => PRODUCTS.filter((p) => !(p.skip || TIER_SKIP[p.tier] || []).includes(name));
 const LOOSE_EXCLUDE = /laptop|notebook|pre-?built|gaming pc|desktop|water ?block|box only|empty box|\bscar\b|zephyrus|legion|alienware|razer blade|\d{3}HX\b/i;
 
 // ---------- helpers ----------
@@ -123,10 +127,11 @@ function tidyUrl(u) {
 const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
 
 // Which tracked product (if any) is this title? `loose` is for forum posts that list several items.
-function classify(title, price, { loose = false } = {}) {
+function classify(title, price, { loose = false, hint = null } = {}) {
   const t = String(title || '');
   for (const p of PRODUCTS) {
-    if (!p.matchRe.test(t)) continue;
+    if (hint && p.id !== hint) continue;
+    if (!(loose ? p.looseRe : p.matchRe).test(t)) continue;
     if ((loose ? LOOSE_EXCLUDE : p.excludeRe).test(t)) continue;
     if (price != null && (price < p.minPrice || price > p.maxPrice)) continue;
     return p;
@@ -152,6 +157,10 @@ function spec(title, productId) {
     const ssd = tbs.length ? `${Math.max(...tbs)} TB` : gbs.filter((n) => n !== ram && [256, 512, 1000].includes(n)).map((n) => `${n} GB`)[0];
     if (ssd) bits.push(`${ssd} SSD`);
   } else {
+    const vram = (t.match(/\b(24|32|48|72|80|84|94|96|141|180|192|288)\s?GB\b/i) || [])[1];
+    if (vram && productId !== 'rtx5090') bits.push(`${vram} GB`);
+    if (/\bSXM\d?\b/i.test(t)) bits.push('SXM module (needs a server board)');
+    if (/\b(hgx|dgx|rackmount|rack server|ai server|gpu server|supercomputer|supermicro|poweredge|proliant|\dU)\b|\b\d{1,2}\s?x\s?(nvidia|gpu|blackwell|h100|h200|b200|b300|l40)/i.test(t)) bits.push('Server / system');
     if (/5090\s*-?D\b/i.test(t)) bits.push('5090 D (24 GB China model)');
     if (/founders|\bFE\b/i.test(t)) bits.push('Founders');
     if (/max-?q/i.test(t)) bits.push('Max-Q');
@@ -240,7 +249,7 @@ source('bing', 'aggregator', 'Bing Shopping (offers from many stores, including 
 });
 
 source('walmart', 'retail', 'Walmart (including marketplace sellers)', async () => {
-  const jobs = PRODUCTS.flatMap((p) => p.queries.slice(0, 2));
+  const jobs = forSource('walmart').flatMap((p) => p.queries.slice(0, p.tier === 'consumer' ? 2 : 1));
   const out = [];
   const res = await pool(jobs, 1, async (q) => {
     const j = nextData(await get(`https://www.walmart.com/search?q=${enc(q)}`));
@@ -262,7 +271,7 @@ source('walmart', 'retail', 'Walmart (including marketplace sellers)', async () 
 
 source('bestbuy', 'retail', 'Best Buy (including marketplace sellers)', async () => {
   const out = [];
-  const res = await pool(PRODUCTS.map((p) => p.queries[0]), 1, async (q) => {
+  const res = await pool(forSource('bestbuy').map((p) => p.queries[0]), 1, async (q) => {
     const html = (await get(`https://www.bestbuy.com/site/searchpage.jsp?st=${enc(q)}`, { timeout: 35000 })).replace(/\\"/g, '"');
     const seen = new Set();
     for (const m of html.matchAll(/"skuSpecificUrl":"(https:\/\/www\.bestbuy\.com\/product\/[^"]+)"/g)) {
@@ -286,7 +295,7 @@ source('bestbuy', 'retail', 'Best Buy (including marketplace sellers)', async ()
 
 source('centralcomputer', 'retail', 'Central Computers', async () => {
   const out = [];
-  const res = await pool(PRODUCTS.map((p) => p.queries[0]), 1, async (q) => {
+  const res = await pool(forSource('centralcomputer').map((p) => p.queries[0]), 1, async (q) => {
     const html = await get(`https://www.centralcomputer.com/catalogsearch/result/?q=${enc(q)}&product_list_limit=36`, { timeout: 35000 });
     for (const b of html.split(/<li class="item product product-item"/).slice(1)) {
       const a = b.match(/class="product-item-link"[\s\S]*?href="([^"]+)"[\s\S]*?title="([^"]+)"/);
@@ -355,7 +364,8 @@ source('apple', 'retail', 'Apple Store (new and certified refurbished)', async (
 });
 
 source('craigslist', 'local', `Craigslist (${cfg.craigslistCities.length} metro areas)`, async () => {
-  const jobs = cfg.craigslistCities.flatMap((city) => PRODUCTS.map((p) => ({ city, p })));
+  const major = cfg.craigslistMajor || cfg.craigslistCities;
+  const jobs = forSource('craigslist').flatMap((p) => (p.tier === 'datacenter' ? major : cfg.craigslistCities).map((city) => ({ city, p })));
   const out = [];
   let blocked = 0;
   const res = await pool(jobs, 4, async ({ city, p }) => {
@@ -381,37 +391,39 @@ source('craigslist', 'local', `Craigslist (${cfg.craigslistCities.length} metro 
 
 source('reddit', 'forum', 'Reddit r/hardwareswap, r/homelabsales, r/appleswap (via Arctic Shift archive)', async () => {
   const after = Math.floor((Date.now() - cfg.redditDays * DAY) / 1000);
-  const jobs = [
-    ['hardwareswap', '5090', 'rtx5090'], ['hardwareswap', 'pro 6000', 'rtxpro6000'], ['hardwareswap', 'mac studio', 'macstudio'],
-    ['homelabsales', '5090', 'rtx5090'], ['homelabsales', 'pro 6000', 'rtxpro6000'], ['homelabsales', 'mac studio', 'macstudio'],
-    ['appleswap', 'mac studio', 'macstudio'],
-  ];
+  const SUBS = { consumer: ['hardwareswap', 'homelabsales'], workstation: ['hardwareswap', 'homelabsales'], datacenter: ['homelabsales'] };
+  // Products on the shopping list ("want" above 0) are searched first, since the archive rejects more requests the more it gets.
+  const jobs = forSource('reddit').filter((p) => p.reddit && p.reddit.term).sort((a, b) => (b.want ? 1 : 0) - (a.want ? 1 : 0))
+    .flatMap((p) => (p.reddit.subs || SUBS[p.tier]).map((sub) => [sub, p.reddit.term, p.id]));
   const out = [];
+  let streak = 0;
   const res = await pool(jobs, 1, async ([sub, term, id]) => {
-    // The archive sometimes rejects larger pages with HTTP 422, so fall back to a smaller one.
-    // The archive intermittently answers HTTP 422 under load, so retry with a pause and a smaller page.
+    const p = PRODUCTS.find((x) => x.id === id);
+    // The archive answers HTTP 422 ("Timeout. Maybe slow down a bit") when its own search is slow, so retry with a pause
+    // and a smaller page. After three searches in a row fail, the rest are skipped rather than adding minutes to the run.
+    if (streak >= 3) throw new Error('skipped: the archive was timing out');
     let j;
-    const tries = [50, 50, 25, 25];
+    const tries = p.want ? [50, 50, 25, 25] : [50, 25];
     for (let t = 0; t < tries.length; t++) {
       try { j = await get(`https://arctic-shift.photon-reddit.com/api/posts/search?subreddit=${sub}&title=${enc(term)}&after=${after}&limit=${tries[t]}&sort=desc`, { json: true, timeout: 40000 }); break; }
-      catch (e) { if (t === tries.length - 1) throw e; await sleep(2500 * (t + 1)); }
+      catch (e) { if (t === tries.length - 1) { streak++; throw e; } await sleep(2500 * (t + 1)); }
     }
-    await sleep(800);
-    const p = PRODUCTS.find((x) => x.id === id);
+    streak = 0;
+    await sleep(1500);
     for (const post of j.data || []) {
       if (post.created_utc < after) continue;
       const title = clean(post.title);
       const hw = title.match(/\[H\]([\s\S]*?)\[W\]/i);
       const selling = /sell/i.test(post.link_flair_text || '') || /\[(FS|FS\/FT|SELLING)\]/i.test(title);
       const have = hw ? hw[1] : selling ? title : null;
-      if (!have || !p.matchRe.test(have)) continue;
+      if (!have || !p.looseRe.test(have)) continue;
       if (/buy|closed|sold/i.test(post.link_flair_text || '')) continue;
       const text = String(post.selftext || '');
       const gone = /^\[?(removed|deleted)/.test(text);
       const prices = [...text.matchAll(/\$\s?(\d[\d,]{2,6})(?!\d)/g)].map((m) => money(m[1])).filter((n) => n >= p.minPrice && n <= p.maxPrice);
       const loc = (title.match(/\[\s*([A-Z]{2,3}\s?-\s?[A-Z]{2})\s*\]/i) || [])[1] || '';
       out.push({
-        seller: `r/${sub}`, title, matchOn: have, price: prices[0] || null, url: 'https://www.reddit.com' + post.permalink,
+        seller: `r/${sub}`, title, matchOn: have, hint: id, price: prices[0] || null, url: 'https://www.reddit.com' + post.permalink,
         availability: gone ? 'unknown' : 'listed', condition: 'used', location: loc ? loc.replace(/\s/g, '').toUpperCase() : 'Not stated',
         posted: new Date(post.created_utc * 1000).toISOString().slice(0, 10), loose: true, keepUnpriced: true,
         note: gone ? 'Post text removed; may be sold' : prices.length ? 'Price read from the post text; check the post' : 'No price found in the post',
@@ -420,13 +432,13 @@ source('reddit', 'forum', 'Reddit r/hardwareswap, r/homelabsales, r/appleswap (v
   });
   if (res.every((r) => !r.ok)) throw res[0].error;
   const failed = res.filter((r) => !r.ok).length;
-  out.partial = failed ? `${failed} of ${res.length} subreddit searches were rejected by the archive this run` : '';
+  out.partial = failed ? `${failed} of ${res.length} subreddit searches were rejected or skipped because the archive was timing out this run` : '';
   return out;
 });
 
 source('slickdeals', 'deal', 'Slickdeals deal posts', async () => {
   const out = [];
-  const res = await pool(PRODUCTS, 1, async (p) => {
+  const res = await pool(forSource('slickdeals'), 1, async (p) => {
     const xml = await get(`https://slickdeals.net/newsearch.php?q=${enc(p.queries[0])}&searcharea=deals&searchin=first&rss=1`);
     for (const m of xml.matchAll(/<item>([\s\S]*?)<\/item>/g)) {
       const title = clean((m[1].match(/<title>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?<\/title>/) || [])[1]);
@@ -473,7 +485,7 @@ source('ebay', 'marketplace', 'eBay (official Browse API)', async () => {
 // ---------- run ----------
 function normalize(raw, src) {
   const price = raw.price == null ? null : Math.round(raw.price * 100) / 100;
-  const p = classify(raw.matchOn || raw.title, price, { loose: raw.loose });
+  const p = classify(raw.matchOn || raw.title, price, { loose: raw.loose, hint: raw.hint });
   if (!p) return null;
   if (price == null && !raw.keepUnpriced) return null;
   const url = tidyUrl(raw.url);
@@ -535,7 +547,9 @@ const AVAILABLE = new Set(['in_stock', 'listed', 'preorder']);
   for (const { status, listings: ls } of results) {
     if (ls) { listings.push(...ls); continue; }
     // Source failed this run: keep what it found within the last 4 days, marked stale, so one blocked request does not wipe its rows.
-    const old = (prev.listings || []).filter((l) => l.source === status.name && Date.now() - Date.parse(l.lastSeen) < 4 * DAY);
+    // Rows that no longer pass the product's current rule (for example a Mac Studio chip that is no longer tracked) are dropped.
+    const wanted = (l) => { const p = PRODUCTS.find((x) => x.id === l.product); return !!p && p.looseRe.test(l.title); };
+    const old = (prev.listings || []).filter((l) => l.source === status.name && Date.now() - Date.parse(l.lastSeen) < 4 * DAY && wanted(l));
     for (const l of old) listings.push({ ...l, stale: true, isNew: false });
     if (old.length) status.note += ` (showing ${old.length} listings from the last good run)`;
   }
@@ -559,7 +573,7 @@ const AVAILABLE = new Set(['in_stock', 'listed', 'preorder']);
     // Titles spelled with spaced-out letters ("r t x 5090") are written to dodge site filters, a common scam tell.
     for (const l of mine) {
       const cv = l.caveat && p.caveats.find((c) => c.label === l.caveat);
-      const floor = Math.max(p.suspectBelow || 0, (cv && cv.suspectBelow) || 0, ...(cv ? cv.floors.filter((f) => f.specRe.test(l.spec)).map((f) => f.suspectBelow) : []));
+      const floor = Math.max(p.suspectBelow || 0, ...p.floors.filter((f) => f.specRe.test(l.spec)).map((f) => f.suspectBelow), (cv && cv.suspectBelow) || 0, ...(cv ? cv.floors.filter((f) => f.specRe.test(l.spec)).map((f) => f.suspectBelow) : []));
       l.lowFlag = !!(floor && l.price && l.price <= floor) || (l.market !== 'retail' && /(?:\b[a-z]\s){3,}/i.test(l.title));
     }
     const avail = mine.filter((l) => l.price && AVAILABLE.has(l.availability) && !l.lowFlag && !l.stale);
@@ -583,8 +597,8 @@ const AVAILABLE = new Set(['in_stock', 'listed', 'preorder']);
 
   const data = {
     generatedAt: now, firstRun,
-    products: cfg.products.map(({ id, name, want, queries, suspectBelow, caveats }) => ({
-      id, name, want, query: queries[0], suspectBelow: suspectBelow || 0,
+    products: cfg.products.map(({ id, name, want, queries, suspectBelow, caveats, family, tier, note }) => ({
+      id, name, want, query: queries[0], suspectBelow: suspectBelow || 0, family: family || '', tier: tier || 'consumer', note: note || '',
       caveats: (caveats || []).map((c) => ({ label: c.label, suspectBelow: c.suspectBelow || 0, notes: c.notes || [] })),
     })),
     sources: results.map((r) => r.status), summary, history, listings,
@@ -599,7 +613,7 @@ const AVAILABLE = new Set(['in_stock', 'listed', 'preorder']);
 
   // Publish: when this folder is a git checkout and "publish" is on in config.json, push the refreshed data.js
   // so the GitHub Pages copy of the dashboard stays current. Only data.js is committed.
-  if (cfg.publish && fs.existsSync(path.join(DIR, '.git'))) {
+  if (cfg.publish && !process.argv.includes('--no-publish') && fs.existsSync(path.join(DIR, '.git'))) {
     const { execFileSync } = require('child_process');
     const git = (...args) => execFileSync('git', args, { cwd: DIR, stdio: ['ignore', 'pipe', 'pipe'], timeout: 120000 }).toString().trim();
     try {

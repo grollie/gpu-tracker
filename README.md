@@ -1,7 +1,15 @@
 # GPU & Mac Studio Tracker
 
 Daily price and availability tracker for parts for a local LLM machine:
-GeForce RTX 5090, RTX PRO 6000 Blackwell (96 GB) and Mac Studio (with caveats for 256 GB RAM or more).
+
+- **GeForce:** RTX 5090
+- **Ada:** L40, L40S, RTX 6000 Ada (48 GB each)
+- **Hopper:** H100, H200, H800, H20
+- **Blackwell:** RTX PRO 6000, RTX PRO 5000, RTX PRO 5500, B200, B300
+- **Apple:** Mac Studio with M3 or M5 chips only (with caveats for 256 GB RAM or more)
+
+Data-center cards (L40, L40S, the Hopper cards, B200, B300) are passively cooled and have no display outputs.
+Many are sold as SXM modules or whole servers, which the dashboard labels.
 
 **Dashboard:** https://grollie.github.io/gpu-tracker/
 
@@ -33,6 +41,7 @@ eBay's own search needs a free developer key. Put it in `ebay.local.json` (ignor
 
 ```
 node fetch.js                  # full run
+node fetch.js --no-publish     # full run without pushing to GitHub
 node fetch.js --only=walmart   # test one source, writes nothing
 node serve.js                  # optional viewer at http://localhost:4174
 ```
